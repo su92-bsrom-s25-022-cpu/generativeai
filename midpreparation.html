@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCQ Quiz — 190 Questions</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #f0f4f8;
+    color: #1a202c;
+    padding: 20px;
+  }
+  .header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 22px 28px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 6px 20px rgba(102,126,234,0.35);
+    position: sticky;
+    top: 10px;
+    z-index: 100;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .counter-box {
+    background: rgba(255,255,255,0.22);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    backdrop-filter: blur(6px);
+  }
+  .counter-box span { font-size: 20px; font-weight: 800; }
+  .progress-outer {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 10px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .progress-inner {
+    height: 100%;
+    width: 0%;
+    background: #ffd93d;
+    border-radius: 10px;
+    transition: width 0.3s ease;
+  }
+  .stats {
+    display: flex;
+    gap: 18px;
+    font-size: 13px;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .stats b { font-weight: 800; }
+  .quiz-container { max-width: 860px; margin: 0 auto; }
+  .question-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    border-left: 5px solid #667eea;
+    transition: all 0.2s;
+  }
+  .question-card.correct { border-left-color: #22c55e; background: #f0fdf4; }
+  .question-card.wrong { border-left-color: #ef4444; background: #fef2f2; }
+  .q-num {
+    display: inline-block;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+  .q-text {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    line-height: 1.45;
+  }
+  .options { display: flex; flex-direction: column; gap: 7px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.15s;
+    background: #fafbfc;
+    line-height: 1.4;
+  }
+  .option:hover:not(.disabled) { border-color: #a5b4fc; background: #eef2ff; }
+  .option .letter {
+    font-weight: 800;
+    color: #667eea;
+    min-width: 18px;
+  }
+  .option.selected-correct {
+    border-color: #22c55e !important;
+    background: #dcfce7 !important;
+  }
+  .option.selected-correct .letter { color: #16a34a; }
+  .option.selected-wrong {
+    border-color: #ef4444 !important;
+    background: #fee2e2 !important;
+  }
+  .option.selected-wrong .letter { color: #dc2626; }
+  .option.reveal-correct {
+    border-color: #22c55e !important;
+    background: #dcfce7 !important;
+  }
+  .option.reveal-correct .letter { color: #16a34a; }
+  .option.disabled { cursor: default; pointer-events: none; }
+  .feedback {
+    margin-top: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+  .feedback.ok { background: #dcfce7; color: #15803d; }
+  .feedback.bad { background: #fee2e2; color: #b91c1c; }
+  .footer-note {
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+    margin: 30px 0 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="flex:1; min-width: 200px;">
+    <h1>📘 MCQ Practice Quiz</h1>
+    <div class="stats">
+      <div>Total: <b id="totalCount">0</b></div>
+      <div>Sahi: <b id="rightCount" style="color:#c8f7c5;">0</b></div>
+      <div>Ghalat: <b id="wrongCount" style="color:#ffc9c9;">0</b></div>
+    </div>
+    <div class="progress-outer"><div class="progress-inner" id="progressBar"></div></div>
+  </div>
+  <div class="counter-box">
+    Solved: <span id="solvedCount">0</span> / <span id="totalCount2">0</span>
+  </div>
+</div>
+
+<div class="quiz-container" id="quizContainer"></div>
+
+<div class="footer-note">Har option par click karein — foran sahi/galat ka pata chal jayega.</div>
+
+<script>
+const QUESTIONS = [
+  { q: "Which train_test_split argument preserves class proportions approximately?", opts: ["stratify=y_class", "n_clusters=3", "test_size=0.20", "random_state=42", "max_iter=1500"], ans: 0 },
+  { q: "A student wants a table of the first five DataFrame rows. Which method is appropriate?", opts: ["dump()", "predict()", "head()", "argmax()", "fit()"], ans: 2 },
+  { q: "A neuron has input 4, weight 0.5 and bias 1. If the bias is increased by 2 while the weight and input stay fixed, what is the new weighted sum?", opts: ["5", "7", "4", "3", "6"], ans: 0 },
+  { q: "A user greets the FAQ chatbot with 'hey'. Which branch handles it?", opts: ["A predefined greeting response", "The gradient update branch", "The K-means prediction branch", "The cross-language comparison lookup", "The CSV validation function"], ans: 0 },
+  { q: "What does a confusion matrix summarize?", opts: ["Cluster centroid coordinates", "Token IDs and embeddings", "Missing values per column", "Actual-versus-predicted class counts", "Learned regression coefficients"], ans: 3 },
+  { q: "With word_scores=[0.4,0.8] and char_scores=[0.8,0.0] as NumPy arrays, what combined scores result?", opts: ["[0.5,0.6]", "[1.2,0.8]", "[0.8,0.0]", "[0.6,0.5]", "[0.4,0.8]"], ans: 0 },
+  { q: "Which library is used for plotting in the regression lab?", opts: ["joblib", "pathlib", "csv", "Matplotlib", "re"], ans: 3 },
+  { q: "A team adds a learned speech recognizer to an otherwise conventional booking system. Which interpretation is justified?", opts: ["The system must retrain on every call", "The booking process becomes unsupervised", "All outputs become synthetic media", "Only some components need AI", "All fixed booking rules become learned"], ans: 3 },
+  { q: "For class-1 probabilities [0.18, 0.41, 0.55, 0.75, 0.87] and decision threshold 0.57 (positive if probability >= threshold), how many positive predictions result?", opts: ["3", "1", "2", "4", "0"], ans: 2 },
+  { q: "What is the function of a CSV header in the chatbot dataset?", opts: ["Set cosine similarity weights", "Specify neural network architecture", "Declare the number of training epochs", "Store the model's learning rate", "Map headers to required fields"], ans: 4 },
+  { q: "In the lab, High_Score is 1 when Exam_Score >= 70. For scores [71, 75, 70, 68, 74], what does `(pd.Series([71, 75, 70, 68, 74]) >= 70).astype(int).sum()` return?", opts: ["3", "2", "0", "1", "4"], ans: 4 },
+  { q: "Which statement retrieves the regression stage from the lab's fitted multi_model pipeline?", opts: ["multi_model.predict('regression')", "multi_model.named_steps['regression']", "multi_model.shape", "multi_model.coef_['regression']", "multi_model['Exam_Score']"], ans: 1 },
+  { q: "Which model uses a sequence of branches ending at a leaf?", opts: ["TF-IDF", "Linear regression", "Decision tree", "K-means", "StandardScaler"], ans: 2 },
+  { q: "Which model family uses a generator and discriminator?", opts: ["Decision tree", "GAN", "VAE", "Diffusion model", "KNN"], ans: 1 },
+  { q: "What is the exact return value of normalize('What is Python x_2 == y_3?') in the provided FAQ chatbot?", opts: ["x_2 equality y_3", "x equality y", "python x_2 equality y_3", "x_2 y_3", "x_2 equal y_3"], ans: 0 },
+  { q: "Training values for a numeric feature are [4, 6, 7, 13, 32]. A held-out record has this feature missing. What value does a training-fitted median imputer insert?", opts: ["4", "32", "7", "12", "6"], ans: 2 },
+  { q: "For two nonzero text feature vectors [3, 4] and [4, 0], what is cosine similarity to three decimals?", opts: ["0.400", "1.000", "0.000", "0.600", "0.360"], ans: 3 },
+  { q: "Why does the chatbot train separate Python and Java vectorizers?", opts: ["To generate a combined answer for every query", "To build language-specific searchable feature spaces", "To eliminate the need for language selection", "To translate all questions into Java", "To make the two languages share identical vocabularies"], ans: 1 },
+  { q: "A student changes the spelling of a feature column and gets a KeyError. What should be checked first?", opts: ["The model's learned intercept", "The number of training epochs", "The classifier's probability threshold", "The actual column headers", "The number of K-means clusters"], ans: 3 },
+  { q: "What does question.strip() do before reply processing?", opts: ["Delete every punctuation symbol", "Trim surrounding whitespace", "Replace Java with Python", "Convert text to lowercase", "Remove all internal spaces"], ans: 1 },
+  { q: "A student increases the character weight while keeping total weight one. Which behavior becomes more influential?", opts: ["Language detection in reply", "The interactive loop termination rule", "The greeting branch's case check", "Character-level matching", "CSV row completeness checking"], ans: 3 },
+  { q: "A fitted study-hours model is y = 30 + 3h. Which study-hour input produces a predicted score of 66?", opts: ["36", "11", "22", "12", "13"], ans: 3 },
+  { q: "What does k denote in K-means?", opts: ["Number of training epochs", "Number of target labels supplied", "Number of clusters", "Number of test records", "Number of input columns"], ans: 2 },
+  { q: "What happens in best_match() when normalize(question) returns an empty string?", opts: ["It returns (None, 1.0)", "It fits new vectors", "It raises a CSV column error", "It returns (None, 0.0)", "It returns the first FAQ answer"], ans: 3 },
+  { q: "A predicted mark is 68 and the actual mark is 74. What is the residual?", opts: ["68", "142", "-6", "6", "0"], ans: 3 },
+  { q: "A student executes ten epochs over the same training set. Which statement is true?", opts: ["Each epoch creates a new tokenizer", "Each record can be processed repeatedly", "The model receives ten independent test sets", "The number of target columns becomes ten", "The network must have ten hidden layers"], ans: 1 },
+  { q: "Which plot helps reveal systematic residual patterns rather than simply comparing mean error values?", opts: ["Language labels against notebook titles", "Token IDs against file extensions", "CSV filenames against row indices", "Class names against model names", "Residuals against fitted predictions"], ans: 4 },
+  { q: "A clustering experiment has no ground-truth categories. Which pair of arrays is sufficient for the lab’s silhouette calculation?", opts: ["Actual scores and predicted score probabilities", "Feature names and regression coefficients", "Cluster identifiers and original CSV headers", "Transformed features and cluster assignments", "True class labels and predicted class labels"], ans: 3 },
+  { q: "A regression model reports R² = 0.80 on held-out data. What is its standard interpretation relative to the mean-target baseline?", opts: ["The mean absolute error is 20 score points", "Exactly 80% of predictions equal actual values", "The model classified 80% of records correctly", "The fitted slope equals 0.80 for every feature", "Squared error is 20% of baseline error"], ans: 4 },
+  { q: "A High_Score classifier has TP=22, FP=13, FN=9, TN=65. Calculate overall accuracy as a percentage to one decimal place.", opts: ["79.8", "20.2", "79.9", "62.9", "59.6"], ans: 0 },
+  { q: "In the lab, High_Score is 1 when Exam_Score >= 70. For scores [68, 72, 70, 71, 77], what does `(pd.Series([68, 72, 70, 71, 77]) >= 70).astype(int).sum()` return?", opts: ["0", "2", "1", "4", "3"], ans: 3 },
+  { q: "A team notices lower recognition quality on a local dataset than on its original training examples. What should it investigate?", opts: ["Whether the dataset filename is short", "Whether token IDs are sequential", "Whether the model has a greeting branch", "Whether the output format is a table", "Representation of local conditions"], ans: 4 },
+  { q: "A model has high R² on training data. What extra evidence is needed before claiming generalization?", opts: ["Performance on unseen records", "The maximum observed target value", "A screenshot of the fitted line", "A larger number of input columns", "The training score to more decimals"], ans: 0 },
+  { q: "Which expression provides the first uploaded CSV filename after the filter creates csv_names?", opts: ["csv_names[-1:]", "csv_names[0]", "csv_names.append(0)", "csv_names.lower()", "len(csv_names)"], ans: 1 },
+  { q: "The four nearest examples in order have labels 0, 0, 1, 1; the fifth has label 1. How does unweighted KNN change from k=3 to k=5?", opts: ["Class 0 changes to class 1", "Class 0 stays class 0", "Class 1 stays class 1", "Both votes are tied", "Class 1 changes to class 0"], ans: 0 },
+  { q: "What are LLM parameters?", opts: ["The words in a single user prompt", "CSV column headers", "Only the output token count", "A list of citations", "Learned numerical weights"], ans: 4 },
+  { q: "Training categories are Low, High, Low, Medium, Low. Which category fills a missing entry using most-frequent imputation?", opts: ["High", "Medium", "Unknown", "All categories equally", "Low"], ans: 4 },
+  { q: "A tokenizer produces an ID for punctuation. Which conclusion is justified?", opts: ["Punctuation cannot influence context", "A punctuation ID stores the entire sentence", "Each punctuation mark is a class label", "A punctuation token retrains the model", "Punctuation can occupy token space"], ans: 4 },
+  { q: "A help desk records ticket text at submission and resolution time afterward. Which input is usable for initial routing?", opts: ["The later satisfaction rating", "The final department correction", "The final resolution duration", "The submitted ticket text", "The eventual closure reason"], ans: 3 },
+  { q: "A StandardScaler fitted on training data uses mean 42 and scale 10. What standardized value does a held-out measurement of 32 receive?", opts: ["3", "-10", "1", "-1", "0"], ans: 3 },
+  { q: "Why is a language-specific collection of examples needed for each supported language?", opts: ["The constructor fits separate models for both", "The CSV cannot contain mixed languages", "The model trains only on Java syntax", "Language names become the only word features", "All Python questions share one fixed answer"], ans: 0 },
+  { q: "A regression predicts y = 18 + 2h + 3t. At h=14, t=22, the actual value is 120. What is the signed residual?", opts: ["-8", "8", "10", "112", "9"], ans: 1 },
+  { q: "A K-means result has cluster labels 0, 1 and 2. A student ranks learners by these numbers. What should be done instead?", opts: ["Use classification accuracy against identifier order", "Sort clusters by identifier as a quality metric", "Treat cluster 2 as the highest grade", "Assign identical scores to every cluster", "Inspect profiles; do not rank IDs"], ans: 4 },
+  { q: "Why does the tokenizer's regex start each captured term with a letter?", opts: ["To capture every leading digit as a term", "To preserve every standalone punctuation mark", "To extract letter-starting search terms", "To retain all whitespace in the query", "To keep the original capitalization"], ans: 2 },
+  { q: "For two nonzero text feature vectors [4, 4] and [4, 0], what is cosine similarity to three decimals?", opts: ["1.000", "0.000", "0.707", "0.500", "0.293"], ans: 2 },
+  { q: "A chatbot accepts too many unrelated queries. Which tunable parameter directly controls matching acceptance?", opts: ["FILE_NAME", "The greeting text", "The CSV header order", "The interactive prompt string", "MIN_SIMILARITY"], ans: 4 },
+  { q: "Two FAQ candidates receive exactly equal maximum combined scores. Which one does NumPy argmax return?", opts: ["A randomly selected maximum", "The first maximum in array order", "The example with the fewest tokens", "The example with the longest answer", "The last maximum in array order"], ans: 1 },
+  { q: "With threshold 0.34 and word similarity 0, what is the maximum combined score possible if character similarity is at most 1?", opts: ["0.34", "1", "0.25", "0.75", "0.50"], ans: 2 },
+  { q: "A generated paragraph cites a study that cannot be located. What should the student do?", opts: ["Add more invented citations", "Keep it because the paragraph sounds academic", "Change the author's name randomly", "Verify sources; remove unsupported claims", "Treat it as peer-reviewed evidence"], ans: 3 },
+  { q: "On a held-out regression test, the residual sum of squares is 50 and the total sum of squares is 160. Calculate R² to three decimals.", opts: ["-2.200", "3.200", "0.688", "0.787", "0.312"], ans: 2 },
+  { q: "A text model writes a sentence that was not provided verbatim in its prompt. What can be concluded?", opts: ["It generated a continuation", "It proved the sentence is original", "It has identified a causal relationship", "It permanently stored the user prompt", "It verified the sentence externally"], ans: 0 },
+  { q: "A learner compares two classifiers on different held-out subsets. What would make the comparison fairer?", opts: ["Use silhouette for both classifiers", "Evaluate both on the same test records", "Change the target definition for each", "Choose each model's best individual test rows", "Compare one training score with one test score"], ans: 1 },
+  { q: "A valid row has spaces around its Answer. What does the loader do before storing it?", opts: ["Lowercase the entire answer", "Trim surrounding spaces", "Replace it with a topic label", "Convert it into a numerical vector", "Remove every interior space"], ans: 1 },
+  { q: "A neural network receives four numeric ticket features and must output three department scores. Which layer receives the four features?", opts: ["Output layer", "Tokenizer", "Loss function", "Optimizer", "Input layer"], ans: 4 },
+  { q: "What does an activation function contribute to a neuron?", opts: ["Deletes all weights after each prediction", "Stores the training CSV", "Defines the test target", "Transform the weighted sum", "Chooses a browser tool"], ans: 3 },
+  { q: "A developer requests a tool to create a logo from a written description. Which modality transformation is required?", opts: ["Image to text", "Video to audio", "Audio to text", "Text to speech", "Text to image"], ans: 4 },
+  { q: "For TP=18 and FN=12, what is positive recall?", opts: ["0.40", "0.90", "0.60", "0.75", "0.67"], ans: 2 },
+  { q: "A learner wants to translate a passage and check technical terminology. Which directory tool focuses on translation?", opts: ["Zapier AI", "Suno", "DeepL", "Midjourney", "Gamma"], ans: 2 },
+  { q: "Why does a fluent LLM response not guarantee truth?", opts: ["Tokenization removes all false statements", "Fluent text always comes from a verified database", "Every response is a direct quotation", "A Transformer checks every fact automatically", "Plausibility is not factual verification"], ans: 4 },
+  { q: "Why is pretraining distinct from using a prompt to request a particular format?", opts: ["Neither operation uses text information", "Pretraining uses only one user message", "Both operations always update parameters", "Pretraining learns parameters; prompts guide inference", "Prompts create permanent new model layers"], ans: 3 },
+  { q: "A network's training loss falls while held-out error rises. What is the likely concern?", opts: ["Successful independent generalization", "A missing categorical target by definition", "A guaranteed improvement from more epochs", "Overfitting to training examples", "Perfectly calibrated output probabilities"], ans: 3 },
+  { q: "An ANN neuron receives inputs (4, 5), weights (2, -3) and bias -1. What is its pre-activation weighted sum?", opts: ["-7", "23", "22", "-10", "-8"], ans: 4 },
+  { q: "A learner wants to check an algebra calculation independently. Which directory tool is especially suited?", opts: ["Runway", "Otter", "Wolfram Alpha", "Midjourney", "Suno"], ans: 2 },
+  { q: "A categorical encoder was fitted on High, Low and Medium. If it uses all three indicators and ignores unknown categories, what does Unknown encode as?", opts: ["[1,0,0]", "[0,0,0]", "[0,1,0]", "[1,1,1]", "[0,0,1]"], ans: 1 },
+  { q: "For an urgent-ticket classifier, TP=26, FN=15, FP=9, TN=44. What percentage of actual urgent tickets are detected, to one decimal?", opts: ["63.4", "74.3", "74.5", "83.0", "36.6"], ans: 0 },
+  { q: "What is the role of one-hot encoding?", opts: ["Calculate prediction error", "Remove every categorical record", "Turn every numeric input into a target", "Encode categories as indicators", "Replace all text with a single integer"], ans: 3 },
+  { q: "A query reaches a similarity threshold check with score 0.33 and threshold 0.34. What happens?", opts: ["The threshold becomes 0.33", "The model retrains", "It is rejected", "The score is rounded to 1", "It is accepted as equal"], ans: 2 },
+  { q: "A query mentions a Python concept but has similarity below the acceptance threshold. What should the notebook return?", opts: ["A new answer generated token by token", "The closest answer regardless of score", "A list of neural weights", "The irrelevant or not-covered message", "A new CSV file"], ans: 3 },
+  { q: "A student asks an assistant to explain a chart from an uploaded image. Which capability is demonstrated?", opts: ["Regression imputation", "A fixed alarm", "Only text-only fixed rules", "Unsupervised clustering of exam scores", "Multimodal processing"], ans: 4 },
+  { q: "A team has sensitive student records and wants public notebook demonstrations. Which design best follows the lab restrictions?", opts: ["Replace names with actual roll numbers", "Synthetic or de-identified data", "Publish the records with hidden column headings", "Remove only the file extension", "Upload identifiable records if accuracy improves"], ans: 1 },
+  { q: "A High_Score classifier has TP=14, FP=9, FN=5, TN=53. Calculate overall accuracy as a percentage to one decimal place.", opts: ["82.7", "17.3", "60.9", "82.8", "65.4"], ans: 0 },
+  { q: "Which attribute of the fitted LinearRegression stage contains slopes?", opts: ["intercept_", "columns", "shape", "classes_", "coef_"], ans: 4 },
+  { q: "A retrieval score uses 0.75 word similarity and 0.25 character similarity. For word=0.2 and char=0.8, what is the combined score?", opts: ["0.20", "0.35", "0.80", "0.65", "0.50"], ans: 1 },
+  { q: "Why is token count not identical to word count?", opts: ["Tokens count only numbers", "Each token is always an entire sentence", "Tokenizers ignore punctuation universally", "Every word always has exactly two tokens", "Tokens can be word fragments or punctuation"], ans: 4 },
+  { q: "During the forward pass, a network has not yet computed its training loss. What has it produced?", opts: ["An optimized set of future labels", "A completed gradient-descent update", "Predictions from its current weights", "A final estimate of generalization", "A new test-data partition"], ans: 2 },
+  { q: "Which statement removes rows only when Exam_Score is missing?", opts: ["df.dropna(axis=1)", "df.dropna(subset=['Exam_Score'])", "df['Exam_Score'].fillna(0)", "df.head(1)", "df.drop(columns=['Exam_Score'])"], ans: 1 },
+  { q: "A developer measures error and computes gradients but never changes weights. Which training operation is missing?", opts: ["Cluster assignment", "CSV extraction", "Tokenization", "Forward pass", "Optimizer update"], ans: 4 },
+  { q: "A reinforcement-learning agent earns a reward after interacting with an environment. What does the policy describe?", opts: ["How the agent chooses actions", "How a classifier reports precision", "How a CSV stores header names", "How a tokenizer assigns integer IDs", "How a regression model exports residuals"], ans: 0 },
+  { q: "A KNN classifier stores examples during fitting rather than learning a regression equation. What must be available at inference?", opts: ["The actual outcome of each future record", "The centroid of every K-means cluster", "The true class of the new record", "The complete test-set target vector", "Representations of training examples"], ans: 4 },
+  { q: "Absolute errors are 0 and 8. What is RMSE?", opts: ["sqrt(8)", "32", "4", "8", "sqrt(32)"], ans: 4 },
+  { q: "A teacher needs a draft poster illustration from a text description. Which output modality is required?", opts: ["Clustering", "Transcription", "Regression", "Classification", "Image generation"], ans: 4 },
+  { q: "Which statement removes Exam_Score from the feature DataFrame without removing rows?", opts: ["X = df[['Exam_Score']]", "X = df.drop(index=0)", "X = df.dropna(subset=['Exam_Score'])", "X = df['Exam_Score']", "X = df.drop(columns=['Exam_Score'])"], ans: 4 },
+  { q: "A fitted study-hours model is y = 20 + 4h. Which study-hour input produces a predicted score of 48?", opts: ["12", "6", "7", "28", "8"], ans: 2 },
+  { q: "Five FAQ candidates (indices 0-4) have word similarities [0.23, 0.48, 0.46, 0.12, 0.3] and character similarities [0.86, 0.39, 0.55, 0.95, 0.1]. Using notebook weights, which index does argmax select?", opts: ["4", "1", "3", "0", "2"], ans: 4 },
+  { q: "What happens if a dataset contains valid Python rows but no Java rows?", opts: ["The constructor invents Java examples", "The chatbot constructor raises an error", "The similarity threshold is set to zero", "Java automatically uses Python examples", "Only the comparison query is disabled"], ans: 1 },
+  { q: "For an urgent-ticket classifier, TP=20, FN=9, FP=6, TN=41. What percentage of actual urgent tickets are detected, to one decimal?", opts: ["87.2", "31.0", "69.0", "80.3", "76.9"], ans: 2 },
+  { q: "Which statement imports the tool that reads CSV files into dictionaries in the chatbot?", opts: ["import sklearn", "import csv", "import re", "import numpy as np", "import joblib"], ans: 1 },
+  { q: "For class-1 probabilities [0.19, 0.43, 0.56, 0.77, 0.86] and decision threshold 0.60 (positive if probability >= threshold), how many positive predictions result?", opts: ["1", "4", "2", "3", "0"], ans: 2 },
+  { q: "Why is a cluster with many members not necessarily a better cluster?", opts: ["Large clusters always contain wrong labels", "Size does not measure cluster quality", "K-means requires all clusters to be equally large", "Silhouette measures only membership counts", "Cluster quality is its identifier"], ans: 1 },
+  { q: "What does `(row.get(key) or '').strip()` yield if a required value is None?", opts: ["A numeric zero", "The original key name", "An empty string", "The string 'None'", "A list of missing keys"], ans: 2 },
+  { q: "A model generates a response without using a search tool. Why should a claim about a recent policy still be verified?", opts: ["Search is part of every neural forward pass", "Generation alone is not source verification", "Every response includes hidden current evidence", "Token IDs encode the latest official policy", "All generated claims are necessarily false"], ans: 1 },
+  { q: "A ticket classifier records TP=21, FP=15, FN=15, TN=47. Of tickets predicted positive, what percentage is truly positive? Round to one decimal.", opts: ["75.8", "69.4", "58.3", "58.4", "41.7"], ans: 2 },
+  { q: "A binary classifier yields TP=24, FP=7, FN=18. Compute the positive-class F1 score to three decimals.", opts: ["0.571", "0.673", "0.774", "0.490", "0.658"], ans: 4 },
+  { q: "What is a VAE associated with?", opts: ["Nearest-neighbor voting", "Probabilistic latent representations", "Manual rule execution", "Confusion matrix construction", "Hard-coded decision thresholds"], ans: 1 },
+  { q: "On a held-out regression test, the residual sum of squares is 40 and the total sum of squares is 140. Calculate R² to three decimals.", opts: ["3.500", "0.714", "-2.500", "0.286", "0.814"], ans: 1 },
+  { q: "What is the role of a scikit-learn Pipeline?", opts: ["Replace every model with K-means", "Generate synthetic exam records automatically", "Chain preprocessing and estimation", "Store only test labels", "Set the Colab runtime type"], ans: 2 },
+  { q: "Which description fits the Dartmouth milestone in the historical lecture?", opts: ["The first diffusion model was deployed", "Deep learning replaced expert systems", "Neural networks were first used in Colab", "AI became an organized research field", "The first large language model appeared"], ans: 3 },
+  { q: "A model's output for the same prompt varies across requests. Why does this not by itself prove a change in learned weights?", opts: ["A context window stores gradients", "Token IDs are always randomly reassigned", "Every different answer requires retraining", "Decoding and available context can vary at inference", "A model cannot generate varied outputs with fixed weights"], ans: 3 },
+  { q: "What does balanced accuracy emphasize?", opts: ["Mean recall across classes", "Mean cluster size", "Largest regression residual", "Number of training epochs", "Total count of input features"], ans: 0 },
+  { q: "Which pandas property reports the dimensions of the uploaded table?", opts: ["df.head", "df.shape", "df.describe", "df.to_csv", "df.dropna"], ans: 1 },
+  { q: "A researcher needs exact recent evidence rather than brainstorming. Which workflow follows the tool-selection lecture?", opts: ["Generate citations from memory alone", "Use an image generator for references", "Search and inspect original sources", "Use a fixed alarm to find studies", "Choose a tool by interface color"], ans: 2 },
+  { q: "A medical image system flags suspicious regions for a clinician. What is the most appropriate interpretation?", opts: ["A guarantee of causal disease explanations", "Proof that all diagnoses are correct", "A replacement for clinical evidence", "Decision support for a clinician", "An example of music generation"], ans: 3 },
+  { q: "A neuron computes ReLU(2x - 5). For which listed x is its output strictly positive?", opts: ["-1", "2", "0", "3", "1"], ans: 3 },
+  { q: "Which statement strips leading and trailing whitespace from DataFrame column names?", opts: ["df.columns = df.isna().sum()", "df.columns = df.columns.str.strip()", "df = df.describe()", "df = df.dropna()", "df = df.head()"], ans: 1 },
+  { q: "In the lab, High_Score is 1 when Exam_Score >= 70. For scores [65, 69, 70, 74, 80], what does `(pd.Series([65, 69, 70, 74, 80]) >= 70).astype(int).sum()` return?", opts: ["3", "1", "2", "0", "4"], ans: 0 },
+  { q: "In the optional lab, X_all = full_df.drop(columns=[\"Exam_Score\"]). What does this statement preserve?", opts: ["Only rows with scores above 70", "Only the original row index", "Only the numeric input columns", "Inputs other than Exam_Score", "Only the Exam_Score column"], ans: 3 },
+  { q: "A model is selected after testing 20 configurations on the final held-out set. What redesign protects evaluation?", opts: ["Tune on validation; test once", "Train every model directly on test labels", "Pick the best test result and call it validation", "Report only the highest observed training score", "Remove difficult test examples"], ans: 0 },
+  { q: "A sequence is reordered but contains the same tokens. What helps a Transformer represent the changed order?", opts: ["The regression target column", "The classification accuracy metric", "Position information", "The number of K-means centroids", "The CSV file encoding"], ans: 2 },
+  { q: "Why does a conversational reference not establish online learning?", opts: ["Context can vary with fixed weights", "The conversation becomes the full training dataset", "Inference cannot use prior messages", "A reference always forces gradient descent", "Tokenization updates weights at each word"], ans: 0 },
+  { q: "A CSV contains valid Python rows but no Java rows. What happens when the chatbot is constructed?", opts: ["It automatically generates Java rows", "It silently trains only a combined vectorizer", "It raises a missing-language error", "It interprets Java as a topic label", "It copies Python answers into Java"], ans: 2 },
+  { q: "Which statement reads the uploaded CSV into a DataFrame?", opts: ["df = files.download('StudentPerformanceFactors.csv')", "df = pd.read_csv('StudentPerformanceFactors.csv')", "df = joblib.dump('StudentPerformanceFactors.csv')", "df = pd.DataFrame('StudentPerformanceFactors.csv')", "df = np.sqrt('StudentPerformanceFactors.csv')"], ans: 1 },
+  { q: "An ANN has four inputs and three outputs for ticket routing. Can it have a hidden layer of a different width?", opts: ["Yes, hidden width is a design choice", "Only if the input data are unlabeled", "Only if the output is a single number", "No, every layer must have three neurons", "No, every layer must have four neurons"], ans: 0 },
+  { q: "Which expression gives the class probability matrix from a fitted LogisticRegression model named clf?", opts: ["clf.coef_", "clf.predict_proba(X_test)", "clf.classes_", "clf.intercept_", "clf.predict(X_test)"], ans: 1 },
+  { q: "The chatbot's `Topic` field is present in the CSV. Which field supplies text for fitting the vectorizers?", opts: ["Question", "Answer", "Filename", "Language", "Topic"], ans: 0 },
+  { q: "Which construct lets the interactive loop handle Ctrl+C or end-of-input gracefully?", opts: ["except (EOFError, KeyboardInterrupt)", "if not reader.fieldnames", "except ImportError only", "for language in ('Python','Java')", "if score < MIN_SIMILARITY"], ans: 0 },
+  { q: "In the supplied chatbot, one candidate has word cosine similarity 0.40 and character cosine similarity 0.70. Compute its weighted similarity to three decimals.", opts: ["0.700", "0.625", "0.550", "0.400", "0.475"], ans: 4 },
+  { q: "A student uses `files.download` after creating a prediction CSV in Colab. What is the intended outcome?", opts: ["Convert a numeric target into categories", "Upload a new training dataset to Colab", "Train a new text similarity model", "Transfer the generated file to local storage", "Fit the regression model again"], ans: 3 },
+  { q: "Which constructor in the slides sets seven neighbors?", opts: ["LogisticRegression(max_iter=7)", "LinearRegression(7)", "KMeans(n_clusters=7)", "KNeighborsClassifier(n_neighbors=7)", "DecisionTreeClassifier(max_depth=7)"], ans: 3 },
+  { q: "A neuron predicts wx, with x=3, w=3, target=15 and squared loss (wx-target)². After one gradient-descent update at rate 0.05, what is w to two decimals?", opts: ["3.00", "1.20", "3.90", "3.30", "4.80"], ans: 4 },
+  { q: "An online shop estimates products a customer may like. What is the primary application?", opts: ["File compression", "Manual payroll", "Image generation", "Recommendations", "Fixed alarm"], ans: 3 },
+  { q: "A KNN model uses attendance percentages and tiny-valued numeric features without scaling. Which failure is plausible?", opts: ["All neighbors become exactly equidistant", "The class labels become cluster centers", "Large scales can dominate distance", "The algorithm stops using distances", "KNN automatically learns causal feature weights"], ans: 2 },
+  { q: "A fitted study-hours model is y = 24 + 3h. Which study-hour input produces a predicted score of 51?", opts: ["8", "10", "17", "27", "9"], ans: 4 },
+  { q: "An ANN neuron receives inputs (2, 3), weights (2, -3) and bias 1. What is its pre-activation weighted sum?", opts: ["-4", "14", "13", "-5", "-2"], ans: 0 },
+  { q: "What is the purpose of constraints in a prompt?", opts: ["Replace the model architecture", "Change the tokenizer permanently", "Guarantee every factual claim", "Train a new neural network", "Specify scope and requirements"], ans: 4 },
+  { q: "Why are word and character similarity combined rather than using just exact text matching?", opts: ["Complementary terms and spelling variants", "They make CSV validation unnecessary", "They ensure all scores are exactly one", "They guarantee semantic understanding of any question", "They eliminate all false retrievals"], ans: 0 },
+  { q: "What does LogisticRegression(max_iter=1500) specify?", opts: ["The classification probability threshold", "The number of neighbors", "A maximum iteration setting for fitting", "The number of classes", "The number of test rows"], ans: 2 },
+  { q: "A developer deletes the exact introduction row expected by `next(...)` but keeps other examples. What can happen on an introduction request?", opts: ["The loader always detects the absent FAQ", "The threshold automatically becomes zero", "StopIteration can occur", "The code generates a replacement answer", "The character model supplies a new introduction"], ans: 2 },
+  { q: "A learner gets a string-to-float error when fitting a tabular estimator. Which remedy fits the lab?", opts: ["Increase the number of clusters", "Use a video generator", "Encode the categorical columns", "Convert the test target to a filename", "Remove the learning rate"], ans: 2 },
+  { q: "A student sees that regression residuals are mostly positive. Which interpretation follows from residual = actual - predicted?", opts: ["The target must be categorical", "All predictions are exactly correct", "Predictions tend to be too low", "Predictions tend to be too high", "The features are necessarily independent"], ans: 2 },
+  { q: "Why is a pipeline preferable to manually transforming test data with a freshly fitted scaler?", opts: ["It uses the test mean for every prediction", "It guarantees every model will fit perfectly", "It changes the target to a feature automatically", "It eliminates all need for validation", "It reuses the training-fitted transformation"], ans: 4 },
+  { q: "Training values for a numeric feature are [8, 10, 11, 17, 36]. A held-out record has this feature missing. What value does a training-fitted median imputer insert?", opts: ["16", "10", "36", "11", "8"], ans: 3 },
+  { q: "Why does RMSE emphasize large errors more than MAE?", opts: ["It squares errors before averaging", "It counts only correct classes", "It divides by the number of features", "It uses only the median error", "It ignores the largest errors"], ans: 0 },
+  { q: "A numerical training column contains 1, 4, 8, 11 and a missing value. What is the median imputation value?", opts: ["8", "6", "4", "11", "5"], ans: 1 },
+  { q: "In the supplied chatbot, one candidate has word cosine similarity 0.64 and character cosine similarity 0.50. Compute its weighted similarity to three decimals.", opts: ["0.570", "0.605", "0.500", "0.535", "0.640"], ans: 1 },
+  { q: "A team evaluates a classifier on historical records containing repeated copies of training examples. Why might its score be optimistic?", opts: ["The classifier becomes a generator", "The target becomes continuous", "Duplicates always reduce accuracy to zero", "Repeated rows make accuracy impossible to calculate", "Test examples overlap training data"], ans: 4 },
+  { q: "What does median imputation use to replace missing numerical entries?", opts: ["The number of clusters", "The final classification accuracy", "A random category label", "The maximum test target", "A fitted middle-value statistic"], ans: 4 },
+  { q: "A chatbot receives an empty query after stripping spaces. What behavior is implemented?", opts: ["Return the highest scoring FAQ automatically", "Train a new vectorizer", "End the session immediately", "Request a Python or Java question", "Generate a random Java answer"], ans: 3 },
+  { q: "Which code is executed to display the chatbot's response after a non-exit question?", opts: ["print(question.fit())", "print('AI:', bot.reply(question))", "print(MIN_SIMILARITY(question))", "print(bot.models.predict(question))", "print(bot.rows.shape)"], ans: 1 },
+  { q: "A runtime upload contains `notes.txt` and `faq.CSV`. Which filename passes the notebook's extension filter?", opts: ["Both filenames", "Only a file named dataset.csv", "notes.txt", "Neither filename", "faq.CSV"], ans: 4 },
+  { q: "How does a categorical feature differ from a numeric feature?", opts: ["It always has larger magnitude", "It must contain missing values", "It can never be encoded", "It is always the target", "A category, not a quantity"], ans: 4 },
+  { q: "A threshold rises from 0.5 to 0.8. Which probability changes from positive to negative?", opts: ["0.65", "0.80", "0.20", "0.95", "0.49"], ans: 0 },
+  { q: "A context window holds 120 tokens. Instructions, history and source consume 20, 45 and 35. A 30-token response is desired. How many input tokens must be removed at minimum?", opts: ["10", "30", "40", "20", "0"], ans: 0 },
+  { q: "A regression comparison uses different test sets for its two models. Which change improves fairness?", opts: ["Compare each model on training rows only", "Give the larger model easier test cases", "Select the test set with the lowest error", "Evaluate both on the same held-out records", "Use accuracy for one and R² for the other"], ans: 3 },
+  { q: "A team has a copy of the raw CSV and a cleaned experimental copy. Which should remain unchanged for reproducibility?", opts: ["The temporary predictions array", "The current output cell", "The original raw CSV", "The generated scatter plot", "The fitted coefficient vector"], ans: 2 },
+  { q: "Why is the FAQ chatbot a retrieval system rather than a generative LLM?", opts: ["Retrieve a stored Answer by similarity", "It predicts each answer token autoregressively", "It uses a diffusion decoder for text", "It samples new answers from a language model", "It trains a multilayer Transformer"], ans: 0 },
+  { q: "A toy network computes h1=ReLU(2x-5), h2=ReLU(7-x), and output=2h1-h2+1. What is the output for x=4?", opts: ["6", "4", "2", "5", "3"], ans: 1 },
+  { q: "A numeric column has missing attendance values. Which lecture preprocessing method fits?", opts: ["Token generation", "Median imputation", "One-hot encoding of the missing targets", "Cosine retrieval", "K-means label assignment"], ans: 1 },
+  { q: "Five FAQ candidates (indices 0-4) have word similarities [0.35, 0.4, 0.5, 0.12, 0.3] and character similarities [0.7, 0.55, 0.55, 0.95, 0.1]. Using notebook weights, which index does argmax select?", opts: ["4", "0", "3", "1", "2"], ans: 4 },
+  { q: "Four regression residuals (actual minus predicted) are [7, 0, -9, 2]. What is their RMSE to two decimal places?", opts: ["33.50", "4.50", "0.00", "5.79", "11.58"], ans: 3 },
+  { q: "A shop combines fixed price rules with generated product descriptions. How should the overall application be characterized?", opts: ["The descriptions are supervised regression outputs", "The price rules become deep learning automatically", "Every component must use the same AI model", "The whole application is necessarily non-AI", "A hybrid of fixed logic and generation"], ans: 4 },
+  { q: "Five FAQ candidates (indices 0-4) have word similarities [0.26, 0.46, 0.47, 0.12, 0.3] and character similarities [0.82, 0.43, 0.55, 0.95, 0.1]. Using notebook weights, which index does argmax select?", opts: ["0", "4", "3", "2", "1"], ans: 3 },
+  { q: "Why is `needed.issubset(set(reader.fieldnames))` used rather than requiring equal sets?", opts: ["Required headers may coexist with extra columns", "It replaces missing headers with empty strings", "It forces headers to appear in a fixed order", "It checks the content of each Answer cell", "It counts supported programming languages"], ans: 0 },
+  { q: "A bank flags an unusually patterned transaction. What is the intended AI application?", opts: ["Slide design", "Text translation", "File extraction", "Fraud detection", "Music composition"], ans: 3 },
+  { q: "Which argument makes the lab's random train-test split reproducible for the same input?", opts: ["random_state=42", "n_init=10", "test_size=0.20", "sparse_output=False", "stratify=y_class"], ans: 0 },
+  { q: "What is the defining operation of an autoregressive text model?", opts: ["Apply one fixed arithmetic formula", "Generate from preceding context", "Always retrieve a stored full answer", "Predict all future words using their true values", "Cluster unlabeled documents only"], ans: 1 },
+  { q: "For prediction wx with x=2 and target=16, the weight changes from 5 to 6. By how much does squared loss decrease?", opts: ["20", "36", "16", "6", "-20"], ans: 0 },
+  { q: "A fraud model identifies unusual transactions for staff review. Which statement correctly describes its output?", opts: ["A generated transaction record", "A signal for investigation", "An automatic legal judgment", "A definitive proof of fraud", "A verified explanation of intent"], ans: 1 },
+  { q: "What does csv.DictReader provide for each CSV data row?", opts: ["A header-to-value mapping", "A trained vectorizer", "A cluster centroid", "A neural network weight", "A list of cosine similarities"], ans: 0 },
+  { q: "A team uses the entire dataset to fit its scaler before splitting. Which correction is required?", opts: ["Scale only target labels", "Remove all numeric features", "Use test data to learn category labels", "Split, then fit on training data", "Fit a separate scaler to every test row"], ans: 3 },
+  { q: "A decision tree uses a maximum depth of one. Which structural restriction applies?", opts: ["All predictions must be identical", "Only one feature in the original dataset", "Exactly one training record per leaf", "At most one split along any path", "No feature can be numeric"], ans: 3 },
+  { q: "The language field contains ` java ` in an otherwise valid row. What value is stored?", opts: ["' java '", "'Java language'", "'java'", "'Java'", "'JAVA'"], ans: 3 },
+  { q: "A held-out regression model has lower MAE but higher RMSE than a competing model. What might explain this?", opts: ["MAE is a class metric", "The model has no numeric predictions", "RMSE ignores large errors", "Most errors are smaller but some large errors are worse", "Both models have identical error distributions necessarily"], ans: 3 },
+  { q: "Why is Logistic Regression a classifier despite its name?", opts: ["It has no fitted parameters", "It outputs cluster centroids", "It always predicts continuous exam marks", "It thresholds class probabilities", "It only computes distances"], ans: 3 },
+  { q: "A washing machine repeats an unchanged wash-rinse-spin sequence. What best describes that behavior?", opts: ["Generative AI", "Deep learning", "Unsupervised clustering", "Reinforcement learning", "Fixed automation"], ans: 4 },
+  { q: "For class-1 probabilities [0.21, 0.47, 0.58, 0.81, 0.84] and decision threshold 0.66 (positive if probability >= threshold), how many positive predictions result?", opts: ["1", "2", "4", "3", "0"], ans: 1 },
+  { q: "A toy network computes h1=ReLU(2x-5), h2=ReLU(7-x), and output=2h1-h2+1. What is the output for x=6?", opts: ["16", "13", "14", "15", "8"], ans: 2 },
+  { q: "For an urgent-ticket classifier, TP=22, FN=11, FP=7, TN=42. What percentage of actual urgent tickets are detected, to one decimal?", opts: ["85.7", "66.7", "33.3", "75.9", "78.0"], ans: 1 },
+  { q: "A toy network computes h1=ReLU(2x-5), h2=ReLU(7-x), and output=2h1-h2+1. What is the output for x=2?", opts: ["-6", "-4", "-5", "5", "-2"], ans: 1 },
+  { q: "A query contains a recognized programming concept but names neither Python nor Java. What should the bot do if a match exceeds the threshold?", opts: ["Train a new model", "Always assume Java", "Always assume Python", "Generate both answers automatically", "Ask which language is intended"], ans: 4 },
+  { q: "Which expression returns the dimensions of a DataFrame df?", opts: ["df.describe()", "df.info()", "df.columns.str.strip()", "df.shape", "df.head()"], ans: 3 },
+  { q: "A StandardScaler fitted on training data uses mean 30 and scale 4. What standardized value does a held-out measurement of 26 receive?", opts: ["6", "0", "1", "-4", "-1"], ans: 4 },
+  { q: "Given a complete CSV row with Language='Ruby', what does read_dataset() do?", opts: ["Skip the unsupported-language row", "Return the row as a Java example", "Replace the language with an empty string", "Train a Ruby vectorizer", "Convert Ruby to Python"], ans: 0 },
+  { q: "A generative model writes an answer and a human corrects the text outside the system. What has changed immediately?", opts: ["The neural network architecture", "The edited output document", "All pretrained model weights", "The model's training dataset automatically", "The tokenizer's learned vocabulary"], ans: 1 },
+  { q: "What does backpropagation calculate?", opts: ["Centroids for K-means", "Loss gradients for parameters", "Exact test-set labels", "CSV column names", "Token IDs for input words"], ans: 1 },
+  { q: "A trained ANN receives a new ticket without its correct department. What operation can still occur?", opts: ["Supervised loss against its unknown true label", "Inference", "Verified accuracy on that ticket", "A labeled training epoch on that ticket", "Backpropagation using the unknown target"], ans: 1 },
+  { q: "Four regression residuals (actual minus predicted) are [2, 0, -4, 2]. What is their RMSE to two decimal places?", opts: ["4.90", "2.00", "6.00", "0.00", "2.45"], ans: 4 },
+  { q: "A 500-record dataset is split into 80% training and 20% testing. If 25% of training records are later reserved for validation, how many remain for fitting?", opts: ["200", "350", "400", "300", "100"], ans: 3 },
+  { q: "A regression predicts y = 16 + 3h + 3t. At h=12, t=18, the actual value is 112. What is the signed residual?", opts: ["8", "-6", "106", "7", "6"], ans: 4 },
+  { q: "A fitted study-hours model is y = 22 + 5h. Which study-hour input produces a predicted score of 62?", opts: ["40", "12", "8", "9", "7"], ans: 2 },
+  { q: "What does StandardScaler address for distance-sensitive models?", opts: ["Unequal feature scales", "Missing target labels", "Duplicate citations", "Number of test examples", "Factual hallucinations"], ans: 0 },
+  { q: "A ticket classifier records TP=17, FP=7, FN=11, TN=39. Of tickets predicted positive, what percentage is truly positive? Round to one decimal.", opts: ["70.8", "84.8", "75.7", "29.2", "60.7"], ans: 0 },
+  { q: "A model records positive recall from TP=32, FN=11 and negative recall from TN=36, FP=27. Find balanced accuracy to three decimals.", opts: ["0.571", "0.642", "0.744", "0.658", "0.542"], ans: 3 },
+  { q: "Which output category includes synthesized narration?", opts: ["Speech and audio", "Classification", "Data imputation", "Clustering", "Regression"], ans: 0 },
+  { q: "If an interactive user types ` Bye `, which operations allow loop termination?", opts: ["title() and split()", "strip() and lower()", "argmax() and float()", "fit_transform() and predict()", "replace() and findall()"], ans: 1 },
+  { q: "For an urgent-ticket classifier, TP=30, FN=19, FP=11, TN=46. What percentage of actual urgent tickets are detected, to one decimal?", opts: ["38.8", "61.2", "80.7", "73.2", "71.7"], ans: 1 },
+  { q: "A team first routes tickets and then drafts responses. Which pairing fits?", opts: ["Generation then imputation only", "Regression then scaling only", "Tokenization then CSV extraction", "Clustering then fixed arithmetic", "Classification then generation"], ans: 4 },
+  { q: "Why are the notebook's sample demonstrations not a statistically valid accuracy evaluation?", opts: ["A chatbot cannot be evaluated", "No representative labeled test design", "Similarity scores are always zero", "A CSV dataset automatically guarantees accuracy", "The samples contain no strings"], ans: 1 },
+  { q: "For an urgent-ticket classifier, TP=28, FN=17, FP=10, TN=45. What percentage of actual urgent tickets are detected, to one decimal?", opts: ["73.7", "37.8", "73.0", "81.8", "62.2"], ans: 4 },
+  { q: "For class-1 probabilities [0.2, 0.45, 0.57, 0.79, 0.85] and decision threshold 0.63 (positive if probability >= threshold), how many positive predictions result?", opts: ["2", "1", "3", "4", "0"], ans: 0 },
+  { q: "An assistant prepares a plausible but false bibliography entry. Which problem is demonstrated?", opts: ["A missing numeric imputation", "Hallucinated reference", "Feature-scale imbalance", "A low classification threshold", "A cluster-assignment error"], ans: 1 },
+  { q: "A team needs a draft presentation from an approved outline. Which directory tool focuses on presentations?", opts: ["Gamma", "Suno", "DeepL", "Otter", "Scite"], ans: 0 },
+  { q: "For two nonzero text feature vectors [7, 4] and [4, 0], what is cosine similarity to three decimals?", opts: ["0.754", "1.000", "0.000", "0.868", "0.132"], ans: 3 },
+  { q: "A student wants to rename a cluster after inspecting its characteristics. Which step is human interpretation rather than K-means fitting?", opts: ["Returning the cluster identifier for a point", "Assigning a meaningful group description", "Repeating assignment and centroid updates", "Calculating nearest-centroid distances", "Averaging assigned numeric feature vectors"], ans: 1 },
+  { q: "A student calls `KMeans(n_clusters=3)`. Which quantity is specified?", opts: ["The number of clusters", "The number of labeled targets", "The number of nearest neighbors", "The number of train-test partitions", "The number of regression slopes"], ans: 0 },
+  { q: "Training values for a numeric feature are [5, 7, 8, 14, 33]. A held-out record has this feature missing. What value does a training-fitted median imputer insert?", opts: ["13", "8", "33", "5", "7"], ans: 1 },
+  { q: "Four regression residuals (actual minus predicted) are [8, 0, -10, 2]. What is their RMSE to two decimal places?", opts: ["6.48", "5.00", "12.96", "0.00", "42.00"], ans: 0 },
+  { q: "A model flags probabilities at least 0.5. For 0.2, 0.5, 0.49, 0.8, how many are flagged?", opts: ["4", "3", "2", "0", "1"], ans: 2 },
+  { q: "A help desk wants to discover issue groups without existing category labels. Which model fits?", opts: ["K-means", "Logistic Regression", "KNeighborsClassifier", "Linear Regression", "DecisionTreeClassifier"], ans: 0 },
+  { q: "Training values for a numeric feature are [6, 8, 9, 15, 34]. A held-out record has this feature missing. What value does a training-fitted median imputer insert?", opts: ["34", "6", "8", "9", "14"], ans: 3 },
+  { q: "A troubleshooting system combines known fault facts with inference rules. What distinguishes it from a single password check?", opts: ["Mandatory neural embeddings", "Automatic retraining on every use", "Image synthesis", "Knowledge-based reasoning", "Random class output"], ans: 3 },
+  { q: "What does r2_score([1,3],[2,2]) return?", opts: ["0", "0.5", "1", "2", "-1"], ans: 0 },
+  { q: "A toy next-token distribution assigns probabilities 0.45, 0.35 and 0.20 to X, Y and Z. Greedy selection chooses what?", opts: ["All three simultaneously", "No token", "X", "Y", "Z"], ans: 2 },
+  { q: "A StandardScaler fitted on training data uses mean 38 and scale 8. What standardized value does a held-out measurement of 22 receive?", opts: ["2", "0", "-16", "-2", "-1"], ans: 3 },
+  { q: "A lecturer wants a tool to locate a document containing a precise policy clause without composing a new policy. Which operation comes first?", opts: ["Clustering of unrelated policies", "Retrieval of the document", "Classification of student grades", "Regression on document length", "Generation of an alternative clause"], ans: 1 },
+  { q: "Why are the four historical AI waves not strict replacements?", opts: ["Deep learning ended all classification", "Each wave deletes all older algorithms", "All four use identical architectures", "Symbolic methods require Transformers", "Older methods remain useful"], ans: 4 },
+  { q: "A toy tokenizer splits 'AI helps.' into [AI], [ helps], [.]. How many tokens are shown?", opts: ["1", "2", "3", "4", "5"], ans: 2 },
+  { q: "A training column has observed values 2, 4, 6. If two missing test entries are imputed using the fitted median, what is their combined imputed value?", opts: ["8", "6", "4", "12", "16"], ans: 0 },
+  { q: "What does normalize('Please explain Python loops') return in the supplied chatbot?", opts: ["python loop", "please explain loops", "explain python loop", "loop", "loops"], ans: 3 },
+  { q: "What does multimodal AI handle?", opts: ["Only CSV files", "Only numeric regression", "Only fixed timers", "Multiple input or output modalities", "Only one class label"], ans: 3 },
+  { q: "A developer increases the FAQ threshold from 0.34 to 0.70 without changing scores. What is the likely trade-off?", opts: ["The vectorizers learn new terms automatically", "All accepted answers become factually guaranteed", "Fewer weak matches, possibly fewer valid ones", "The dataset gains more rows", "Every query becomes more similar"], ans: 2 },
+  { q: "A prompt specifies an audience and a maximum of three sentences but never says what to explain. Which component is missing?", opts: ["The output limit", "The audience", "The task", "The length constraint", "The reader's level"], ans: 2 },
+  { q: "A High_Score classifier has TP=12, FP=8, FN=4, TN=50. Calculate overall accuracy as a percentage to one decimal place.", opts: ["16.2", "60.0", "67.6", "83.8", "83.9"], ans: 3 },
+  { q: "A neuron receives x1=3, x2=2, weights 2 and -4, bias 1. What is z?", opts: ["3", "-1", "1", "-3", "7"], ans: 1 },
+  { q: "With TP=30, FP=10 and FN=20, what is F1 to three decimals?", opts: ["0.750", "0.600", "0.667", "0.500", "0.857"], ans: 2 },
+  { q: "After K-means assignment, one cluster contains [(6, 2), (9, 8), (12, 5)]. What is the updated two-dimensional centroid?", opts: ["(11.0, 7.0)", "(9.0, 6.0)", "(9.0, 5.0)", "(8.0, 4.0)", "(10.0, 5.0)"], ans: 2 },
+  { q: "Which vectorizer configuration captures word unigrams and bigrams?", opts: ["TfidfVectorizer(ngram_range=(1,2))", "TfidfVectorizer(analyzer='char_wb', ngram_range=(3,5))", "SimpleImputer(strategy='median')", "KMeans(n_clusters=2)", "StandardScaler()"], ans: 0 },
+  { q: "What does silhouette score assess?", opts: ["Exact classification accuracy", "Number of missing targets", "Regression coefficient magnitude", "Prompt length", "Cluster cohesion and separation"], ans: 4 },
+  { q: "A gate uses face matching followed by automatic opening. Which description is most accurate?", opts: ["Recognition plus automation", "Only manual processing", "Only linear regression", "Only music synthesis", "Only generative AI"], ans: 0 },
+  { q: "Model A has absolute errors [4,4,4]; model B has [0,0,9]. Which comparison is correct?", opts: ["Both metrics are equal", "B has higher MAE and lower RMSE", "B has lower MAE but higher RMSE", "B has lower MAE and lower RMSE", "A has lower MAE and higher RMSE"], ans: 2 },
+  { q: "What does the residual plot use on its vertical axis in the lab?", opts: ["Actual minus predicted score", "Number of features", "Predicted class probability only", "Training epoch number", "Cluster index"], ans: 0 },
+  { q: "Which action is necessary after changing a model's input columns in the practical experiment?", opts: ["Evaluate only the original training score", "Delete every categorical feature automatically", "Set the target to the first new feature", "Refit with the new feature schema", "Use unchanged coefficients with arbitrary columns"], ans: 3 },
+  { q: "A GPT-style model at token position 4 uses causal attention. Which position cannot directly be attended to?", opts: ["3", "4", "2", "5", "1"], ans: 3 },
+  { q: "A student claims an AI-written explanation proves that the system understands feelings. Which objection best follows the lecture?", opts: ["All AI systems are conscious", "Every text generator is self-aware", "Fluency does not establish understanding", "A fluent answer proves theory of mind", "A chatbot cannot produce fluent text"], ans: 2 },
+  { q: "Actual scores are [40, 50, 60, 70]; predicted scores are [35, 57, 58, 74]. Calculate MAE to two decimal places.", opts: ["1.00", "4.85", "18.00", "-1.00", "4.50"], ans: 4 },
+  { q: "What does ANI refer to in the capability classification?", opts: ["Automated network integration", "Artificial superintelligence", "Narrow artificial intelligence", "Artificial general intelligence", "Artificial neural inference"], ans: 2 },
+  { q: "A model has 240 context tokens. Instructions occupy 30, conversation 54, and source material 63. Ignoring other overhead, how many tokens remain for output?", opts: ["167", "147", "93", "156", "123"], ans: 2 },
+  { q: "An instructor wants to predict the number of tutoring hours needed next week. What should the target represent?", opts: ["A feature name", "A numeric duration", "A cluster identifier", "A binary data-cleaning flag", "A token sequence index"], ans: 1 },
+  { q: "Training values for a numeric feature are [3, 5, 6, 12, 31]. A held-out record has this feature missing. What value does a training-fitted median imputer insert?", opts: ["31", "3", "6", "11", "5"], ans: 2 },
+  { q: "A ticket is routed by a classifier and a response is drafted by an LLM. What is the role of the second model?", opts: ["Calculate the first model's confusion matrix", "Generate a reply conditioned on context", "Assign K-means centers to historical tickets", "Impute missing attendance in a CSV", "Estimate the classifier's test accuracy"], ans: 1 },
+  { q: "A neuron predicts wx, with x=2, w=5, target=18 and squared loss (wx-target)². After one gradient-descent update at rate 0.05, what is w to two decimals?", opts: ["5.80", "5.40", "5.00", "6.60", "3.40"], ans: 3 },
+  { q: "A generated translation uses a technical term incorrectly. What should the student do?", opts: ["Use the translation without reviewing", "Treat fluent grammar as verification", "Check the term against its context", "Check only the number of translated words", "Remove the original source text"], ans: 2 },
+  { q: "A toy model predicts 5 and the target is 8. What is the squared error?", opts: ["25", "64", "3", "13", "9"], ans: 4 },
+  { q: "A cluster center moves from 4 to the mean of 3, 6 and 9. What is the new center displacement?", opts: ["+2", "-2", "+4", "0", "+6"], ans: 0 },
+  { q: "Actual scores are [40, 50, 60, 70]; predicted scores are [36, 56, 58, 74]. Calculate MAE to two decimal places.", opts: ["4.00", "1.00", "16.00", "4.24", "-1.00"], ans: 0 },
+  { q: "A classifier changes its threshold from 0.5 to 0.8 for scores [0.9,0.75,0.55,0.2]. How many fewer records are positive?", opts: ["1", "2", "3", "4", "0"], ans: 1 },
+  { q: "Why can identical token IDs have different contextual representations?", opts: ["Every word has exactly one possible meaning", "The initial embedding table changes at inference", "Layers integrate available context", "Each occurrence retrains the model", "The tokenizer assigns every occurrence a new random ID"], ans: 2 },
+  { q: "A text model receives a passage in its current context. Which operation can use it without changing model weights?", opts: ["Permanent vocabulary replacement", "Inference conditioned on the passage", "Gradient descent on the passage", "Backpropagation through training labels", "A new pretraining epoch"], ans: 1 },
+  { q: "A CSV header is ` Attendance ` with spaces. Which operation trims those spaces from the column names?", opts: ["df.columns = df.columns.str.strip()", "df.index = df.index.astype(str)", "df = df.astype(float)", "df = df.head()", "df = df.dropna()"], ans: 0 },
+  { q: "Actual scores are [40, 50, 60, 70]; predicted scores are [39, 53, 58, 74]. Calculate MAE to two decimal places.", opts: ["2.74", "10.00", "1.00", "-1.00", "2.50"], ans: 4 },
+  { q: "A neuron predicts wx, with x=1, w=7, target=17 and squared loss (wx-target)². After one gradient-descent update at rate 0.05, what is w to two decimals?", opts: ["8.01", "6.00", "8.00", "7.00", "7.50"], ans: 2 },
+  { q: "A feature has training mean 10 and standard deviation 2. What is the standardized value of 14?", opts: ["4", "7", "-2", "12", "2"], ans: 4 },
+  { q: "With 90 negatives and 10 positives, a model correctly identifies 81 negatives and 4 positives. What is balanced accuracy?", opts: ["0.40", "0.85", "0.90", "0.81", "0.65"], ans: 4 },
+  { q: "A model has 220 context tokens. Instructions occupy 28, conversation 51, and source material 62. Ignoring other overhead, how many tokens remain for output?", opts: ["107", "150", "130", "79", "141"], ans: 3 },
+  { q: "If character similarity is 0.4, what minimum word similarity achieves a combined score of 0.34?", opts: ["0.32", "0.40", "0.34", "0.48", "0.24"], ans: 0 },
+  { q: "What is the consequence of calling multi_model.predict(X_test_m) before the pipeline has been fitted?", opts: ["It creates a CSV automatically", "It predicts all scores as zero", "It returns the input unchanged", "It fits using the test set automatically", "A not-fitted error is expected"], ans: 4 },
+  { q: "For a single weight w, prediction wx, x=4, w=1 and target 6, what is the squared-loss gradient with respect to w?", opts: ["-8", "-16", "16", "-4", "8"], ans: 1 },
+  { q: "A classifier uses a feature recorded only after a ticket is resolved. It will be deployed at ticket submission. What should be done?", opts: ["Keep it if it raises accuracy", "Use its test value to impute training records", "Remove the feature and re-evaluate", "Treat the feature as a cluster identifier", "Use it only for incorrect predictions"], ans: 2 },
+  { q: "A help desk wants to predict whether a ticket will be resolved by tomorrow. Which task is it?", opts: ["Binary classification", "Audio generation", "Unsupervised clustering", "Text translation", "Continuous regression"], ans: 0 },
+  { q: "A query is exactly `Python basics`. Which branch is intended?", opts: ["Reject all single-topic queries", "Fit the word features again", "Return the Java comparison answer", "Request an explicit language name", "Return the Python introduction"], ans: 4 },
+  { q: "A query is transformed by a previously fitted vectorizer. Why is fit_transform not used on that query?", opts: ["The query itself is the supervised target label", "A fitted vectorizer cannot transform new strings", "The stored answer requires a different vocabulary", "Training and query must share feature coordinates", "A query must never have numeric features"], ans: 3 },
+  { q: "Which expression selects the Exam_Score Series as a regression target?", opts: ["df['Exam_Score']", "df[['Hours_Studied']]", "df.head(1)", "df.shape", "df.columns"], ans: 0 },
+  { q: "Which pairing correctly distinguishes an architecture from an output modality?", opts: ["Text and generated code", "Speech and video", "Transformer and audio", "Image and written language", "Audio and image"], ans: 2 },
+  { q: "Which parameter of train_test_split specifies the fraction held out for testing?", opts: ["n_neighbors", "max_iter", "test_size", "min_samples_leaf", "random_state"], ans: 2 },
+  { q: "What does a regression model primarily predict?", opts: ["A training partition", "A cluster identifier only", "A numerical quantity", "A token vocabulary", "A fixed class name"], ans: 2 },
+  { q: "A student needs source-based revision questions from permitted lecture notes. Which directory tool fits that emphasis?", opts: ["Suno", "Gemini Notebook", "ElevenLabs", "Adobe Firefly", "HeyGen"], ans: 1 },
+  { q: "Which historical milestone helped establish AI as a research field in 1956?", opts: ["Release of ChatGPT", "Creation of the Transformer", "Dartmouth summer project", "First AI winter", "Introduction of Deep Blue"], ans: 2 },
+  { q: "Why is a synthetic student dataset insufficient evidence for real admission decisions?", opts: ["Synthetic data always produce identical scores", "A synthetic dataset cannot contain categories", "Synthetic patterns may not generalize", "Synthetic records cannot be represented numerically", "Real decisions require K-means only"], ans: 2 },
+  { q: "A fitted study-hours model is y = 28 + 5h. Which study-hour input produces a predicted score of 83?", opts: ["16", "55", "10", "12", "11"], ans: 4 },
+  { q: "Which approach relies on a knowledge base and reasoning rules?", opts: ["Symbolic AI", "Linear regression", "Diffusion modeling", "K-nearest neighbors", "K-means clustering"], ans: 0 },
+  { q: "Which expression counts missing values in each column?", opts: ["df.head().sum()", "df.isna().sum()", "df.describe()", "df.shape", "df.columns.tolist()"], ans: 1 },
+  { q: "A weather app applies a hard-coded temperature conversion and a learned rainfall predictor. Which component supplies the learned behavior?", opts: ["The conversion formula", "The rainfall predictor", "The unit-selection menu", "The temperature display", "The clock-based refresh"], ans: 1 },
+  { q: "What is the intended purpose of the `if __name__ == '__main__':` guard in the notebook's script?", opts: ["Run main when executed directly", "Skip execution in the main module", "Train only when csv is imported", "Run main whenever any function is defined", "Repeat main for every valid CSV row"], ans: 0 },
+  { q: "What is the role of hidden layers in an ANN?", opts: ["Store only the final target labels", "Prevent any parameter changes", "Apply weights and activations", "Select a CSV filename", "Set the test split proportion"], ans: 2 },
+  { q: "For class-1 probabilities [0.17, 0.39, 0.54, 0.73, 0.88] and decision threshold 0.54 (positive if probability >= threshold), how many positive predictions result?", opts: ["0", "1", "3", "4", "2"], ans: 2 },
+  { q: "A long conversation contains a corrected fact from many messages earlier. What helps ensure it guides the next reply?", opts: ["Assume earlier tokens are always retained", "Include the corrected fact in current context", "Change the model's output modality", "Use a larger file extension for the chat", "Ask the model to retrain automatically"], ans: 1 },
+  { q: "Given df with columns Hours_Studied and Exam_Score, what happens if X=df[['Hours_Studied','Exam_Score']] and y=df['Exam_Score']?", opts: ["The target is leaked into the inputs", "X becomes a one-dimensional Series", "The model becomes unsupervised", "Exam_Score is treated as a CSV filename", "The target is automatically removed from X"], ans: 0 },
+  { q: "What does TF-IDF represent in the chatbot?", opts: ["Term frequency weighted by inverse document frequency", "A generative decoder", "An image embedding model", "A reinforcement reward", "A decision-tree threshold"], ans: 0 },
+  { q: "Which item is unnecessary when asking for help with a generic programming exercise?", opts: ["The expected output", "The programming language", "A minimal failing example", "The observed error message", "A real student's roll number"], ans: 4 },
+  { q: "Actual scores are [40, 50, 60, 70]; predicted scores are [33, 59, 58, 74]. Calculate MAE to two decimal places.", opts: ["22.00", "1.00", "5.50", "6.12", "-1.00"], ans: 2 },
+  { q: "A prompt includes an irrelevant long document. How might it affect a fixed context budget?", opts: ["It reduces token counts in other messages", "It increases the model's maximum capacity", "It automatically improves factual accuracy", "It consumes space for relevant material", "It updates the pretrained weights"], ans: 3 },
+  { q: "The chatbot matches a programming query without a language name at high similarity. Why does it not simply return the top answer?", opts: ["Cosine similarity cannot compare text vectors", "The greeting branch always runs first", "The supported language remains ambiguous", "The query must be a generated sentence", "The answer field is unavailable in all rows"], ans: 2 },
+  { q: "Seven nearest labels contain three zeros and four ones. What is the unweighted vote margin?", opts: ["3", "1", "2", "7", "0"], ans: 1 },
+  { q: "A learner uses a fitted model on a new single-row DataFrame. What is required for the model to make its prediction?", opts: ["A new fit of every preprocessing stage", "The true unknown target value", "The final test accuracy metric", "The original entire training dataset as input", "The expected input feature columns"], ans: 4 },
+  { q: "A dataset of 1100 rows reserves 20% for final testing and then reserves 10% of the remaining rows for validation. How many rows are available for fitting?", opts: ["770", "990", "308", "792", "880"], ans: 3 },
+  { q: "Four regression residuals (actual minus predicted) are [4, 0, -6, 2]. What is their RMSE to two decimal places?", opts: ["0.00", "7.48", "14.00", "3.00", "3.74"], ans: 4 },
+  { q: "On a held-out regression test, the residual sum of squares is 30 and the total sum of squares is 120. Calculate R² to three decimals.", opts: ["0.750", "0.850", "4.000", "0.250", "-3.000"], ans: 0 },
+  { q: "How does normalize() represent the Python floor division operator //?", opts: ["python floor division", "An empty string", "floor", "division division", "floor division"], ans: 4 },
+  { q: "A learner wants help understanding a difficult concept without receiving a complete assignment answer. Which prompt is best?", opts: ["Provide an answer without explanation", "Ignore the course rules", "Invent a citation and finish the task", "Give a hint, then let me try", "Write the complete submission for me"], ans: 3 },
+  { q: "A dataset of 600 rows reserves 20% for final testing and then reserves 15% of the remaining rows for validation. How many rows are available for fitting?", opts: ["480", "408", "192", "390", "510"], ans: 1 },
+  { q: "Which metric call matches the regression lab's RMSE calculation?", opts: ["np.sqrt(mean_squared_error(y_test, y_pred))", "r2_score(y_test, y_pred)", "silhouette_score(y_test, y_pred)", "mean_absolute_error(y_test, y_pred)", "np.sqrt(mean_absolute_error(y_test, y_pred))"], ans: 0 }
+];
+
+let solved = 0, right = 0, wrong = 0;
+
+document.getElementById('totalCount').textContent = QUESTIONS.length;
+document.getElementById('totalCount2').textContent = QUESTIONS.length;
+
+const container = document.getElementById('quizContainer');
+const letters = ['A','B','C','D','E'];
+
+QUESTIONS.forEach((item, idx) => {
+  const card = document.createElement('div');
+  card.className = 'question-card';
+  card.id = 'q' + idx;
+
+  const num = document.createElement('div');
+  num.className = 'q-num';
+  num.textContent = 'Q' + (idx + 1);
+  card.appendChild(num);
+
+  const qt = document.createElement('div');
+  qt.className = 'q-text';
+  qt.textContent = item.q;
+  card.appendChild(qt);
+
+  const optsDiv = document.createElement('div');
+  optsDiv.className = 'options';
+
+  item.opts.forEach((optText, i) => {
+    const o = document.createElement('div');
+    o.className = 'option';
+    o.dataset.qi = idx;
+    o.dataset.oi = i;
+    o.innerHTML = '<span class="letter">' + letters[i] + '</span><span>' + escapeHtml(optText) + '</span>';
+    o.addEventListener('click', () => handleAnswer(idx, i, card, optsDiv));
+    optsDiv.appendChild(o);
+  });
+
+  card.appendChild(optsDiv);
+  container.appendChild(card);
+});
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function handleAnswer(qi, oi, card, optsDiv) {
+  if (card.dataset.answered === '1') return;
+  card.dataset.answered = '1';
+
+  const correct = QUESTIONS[qi].ans;
+  const options = optsDiv.querySelectorAll('.option');
+
+  options.forEach((el, i) => {
+    el.classList.add('disabled');
+    if (i === oi) {
+      el.classList.add(i === correct ? 'selected-correct' : 'selected-wrong');
+    }
+    if (i === correct) {
+      el.classList.add('reveal-correct');
+    }
+  });
+
+  const fb = document.createElement('div');
+  if (oi === correct) {
+    card.classList.add('correct');
+    fb.className = 'feedback ok';
+    fb.textContent = '✅ Sahi jawab!';
+    right++;
+  } else {
+    card.classList.add('wrong');
+    fb.className = 'feedback bad';
+    fb.textContent = '❌ Ghalat! Sahi jawab: ' + letters[correct] + ' — ' + QUESTIONS[qi].opts[correct];
+    wrong++;
+  }
+  card.appendChild(fb);
+
+  solved++;
+  document.getElementById('solvedCount').textContent = solved;
+  document.getElementById('rightCount').textContent = right;
+  document.getElementById('wrongCount').textContent = wrong;
+  document.getElementById('progressBar').style.width = (solved / QUESTIONS.length * 100) + '%';
+}
+</script>
+
+</body>
+</html>
